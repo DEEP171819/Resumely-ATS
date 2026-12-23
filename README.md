@@ -1,121 +1,95 @@
-# Resumely – AI-Powered Applicant Tracking System & Job Board
+# Resumely · Resume analysis and applicant tracking
 
-Resumely is a full-stack recruitment platform designed to simplify and improve the hiring process. It combines Applicant Tracking System (ATS) capabilities with an integrated job board and AI-powered resume analysis to help streamline candidate screening and recruitment workflows.
+Resumely is a full-stack recruitment project built around a React client and an Express API. Its resume analysis workflow connects document processing, Gemini-assisted analysis and stored results. The backend exposes separate routes for authentication and resume analysis.
 
-The project was developed as part of an **Industry Architecture Workshop conducted by MyAnatomy from 19 November 2026 to 21 November 2026**, focusing on building software using industry-oriented architecture, practical development workflows, and modern application technologies.
+Developed during the **MyAnatomy Industry Architecture Workshop**, 19–21 November 2026.
 
-## Key Features
-
-- **User Authentication:** Secure user registration and login functionality.
-- **Applicant Tracking:** Supports recruitment and candidate management workflows.
-- **Job Board:** Provides an integrated platform for job-related activities.
-- **AI-Powered Resume Analysis:** Uses Google Gemini API to support intelligent resume analysis.
-- **Cloud-Based File Management:** Uses Cloudinary for managing uploaded files and media.
-- **Database Management:** MongoDB Atlas with Mongoose for persistent data storage.
-- **RESTful APIs:** Backend API architecture for communication between application components.
-- **Environment Configuration:** Uses environment variables to manage application credentials and configuration.
-
-## Technology Stack
-
-| Category | Technology |
-|---|---|
-| Backend | Node.js |
-| Backend Framework | Express.js |
-| Database | MongoDB Atlas |
-| ODM | Mongoose |
-| AI Integration | Google Gemini API |
-| File & Media Storage | Cloudinary |
-| API Communication | REST APIs |
-| Environment Management | dotenv |
-
-*Add your actual frontend technologies here.*
-
-## System Architecture
-
-The application follows a modular client-server architecture, separating the frontend, backend services, database, and external integrations.
+## Architecture
 
 ```mermaid
-flowchart TD
-    A[Frontend Application] --> B[Express.js REST API]
-    B --> C[Authentication Module]
-    B --> D[Recruitment and Job Board Modules]
-    B --> E[Resume Analysis Module]
-    C --> F[(MongoDB Atlas)]
-    D --> F
-    E --> G[Google Gemini API]
-    B --> H[Cloudinary]
+flowchart LR
+    UI[React client] --> API[Express API]
+    API --> Auth[Authentication]
+    API --> Analysis[Resume analysis]
+    Auth --> DB[(MongoDB)]
+    Analysis --> DB
+    Analysis --> AI[Google Gemini]
+    Analysis --> Files[Cloudinary]
 ```
 
-### Architecture Highlights
+The API applies security headers, checks browser origins and rate-limits requests under `/api`. The client and API run as separate processes during development.
 
-- Modular backend configuration and route organization.
-- Separation of database connection, middleware, routes, and application logic.
-- Centralized error-handling middleware.
-- API security and request-rate limiting.
-- External service integrations through configurable environment variables.
-- Database connectivity established before starting the application server.
+| Layer | Tools |
+| --- | --- |
+| Browser client | React 18, Redux Toolkit, React Router |
+| Development and bundling | esbuild, live-server, concurrently |
+| REST API | Node.js, Express, Mongoose |
+| Authentication and security | JSON Web Tokens, bcryptjs, Helmet, express-rate-limit |
+| Document handling | Multer, pdf-parse, Mammoth |
+| External services | MongoDB Atlas, Google Gemini, Cloudinary |
 
-## Project Setup
+## Run locally
 
-### 1. Clone the repository
+Install Git, Node.js and npm. Have a MongoDB connection and credentials for the external services ready before testing analysis and uploads.
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd "ATS With Job Board"
+git clone https://github.com/DEEP171819/Resumely-ATS.git
+cd Resumely-ATS
 ```
 
-### 2. Install backend dependencies
+### 1. Configure the backend
+
+Create `backEnd/.env` locally. Use the following configuration as a starting point. Fill in the blank values with your own credentials and check the service configuration for the variable names used by your checkout.
+
+```dotenv
+PORT=4000
+CLIENT_ORIGIN=http://localhost:3000
+MONGO_URI=
+MONGO_DATABASE=resumely
+JWT_SECRET=
+GEMINI_API_KEY=
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+```
+
+Use a randomly generated JWT secret. The production startup check requires `JWT_SECRET`. Keep `.env` out of version control and never place private keys in the browser bundle.
+
+### 2. Start the API
+
+From the repository root:
 
 ```bash
 cd backEnd
 npm install
-```
-
-### 3. Configure environment variables
-
-Create a `.env` file inside the `backEnd` directory.
-
-Configure the following variables using your own credentials:
-
-```env
-PORT=4000
-
-MONGO_URI=your_mongodb_connection_string
-MONGO_DATABASE=resumely
-
-GEMINI_API_KEY=your_gemini_api_key
-
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_cloudinary_api_key
-CLOUDINARY_API_SECRET=your_cloudinary_api_secret
-```
-
-Use the exact environment variable names expected by your application configuration.
-
-### 4. Start the backend
-
-```bash
 npm run dev
 ```
 
-The backend should start on:
+Open [the health endpoint](http://localhost:4000/) and look for `"status": "ok"`. This checks that the API responds, not that every external integration works.
 
-```text
-http://localhost:4000
+### 3. Start the client
+
+Open a second terminal at the repository root:
+
+```bash
+cd frontEnd
+npm install
+npm run dev
 ```
 
-### 5. Verify the server
+Open [the React client](http://localhost:3000/). The development command watches the source files and serves the `public` directory. Run `npm run build` inside `frontEnd` to generate a minified `public/app.js` bundle.
 
-Open the following URL:
+## API entry points
 
-```text
-http://localhost:4000/
-```
+| Path | Purpose |
+| --- | --- |
+| `GET /` | Service health and endpoint discovery |
+| `/api/auth` | Authentication routes |
+| `/api/analyses` | Analysis router |
+| `POST /api/analyze` | Direct analysis endpoint retained for client compatibility |
 
-The root endpoint returns the API service status and available endpoint information.
+See the [API entry point](backEnd/index.js), [route registrations](backEnd/routes/index.js) and [analysis handlers](backEnd/routes/analysis.routes.js) for implementation details.
 
-*
-=======
-# ATS-With-Job-Board
-ATS With JOb Board developed in workshop organised by MyAnatomy
->>>>>>> 6964d3592e6bee4600619bbeece0d2e7cb19c665
+## Testing with resume data
+
+Start with a fictional resume. Check the extracted information against the original document and review the generated analysis for unsupported claims. Before using real applicant data, confirm authorization and review what is sent to external services. Treat generated feedback as an aid to human review, not a hiring decision.
